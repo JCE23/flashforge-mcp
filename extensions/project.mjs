@@ -31,7 +31,7 @@ function defaults(colors,settings){
 let m=profile('machine',names.machine),p=profile('process',names.process),f=profile('filament',names.filament)
 let cfg={...m,...p,...Object.fromEntries(Object.entries(f).filter(([k,v])=>Array.isArray(v)&&v.length===1).map(([k,v])=>[k,colors.map(()=>v[0])])),...validate(p,settings)}
 for(let k of ['name','type','from','instantiation','compatible_printers','setting_id','version'])delete cfg[k]
-return {...cfg,printer_settings_id:names.machine,print_settings_id:"C5P Projet personnalisé",inherits_group:[names.process,...Array(colors.length+1).fill('')],different_settings_to_system:[Object.keys(settings).join(';'),...Array(colors.length+1).fill('')],filament_settings_id:colors.map(()=>names.filament),filament_colour:colors,filament_map:colors.map((_,i)=>String(i+1)),filament_map_mode:'Manual',wipe_tower_x:['195'],wipe_tower_y:['100'],prime_tower_width:'25'}
+return {...cfg,nozzle_volume_type:m.default_nozzle_volume_type,printer_settings_id:names.machine,print_settings_id:"C5P Projet personnalisé",inherits_group:[names.process,...Array(colors.length+1).fill('')],different_settings_to_system:[Object.keys(settings).join(';'),...Array(colors.length+1).fill('')],filament_settings_id:colors.map(()=>names.filament),filament_colour:colors,filament_map:colors.map((_,i)=>String(i+1)),filament_map_mode:'Manual',wipe_tower_x:['195'],wipe_tower_y:['100'],prime_tower_width:'25'}
 }
 const xml=s=>new DOMParser().parseFromString(s,'application/xml')
 const all=(d,k)=>Array.from(d.getElementsByTagName(k))
@@ -86,5 +86,6 @@ let backup
 if(!fresh){backup=join(temp(),'original.3mf');fs.copyFileSync(file,backup)}
 fs.writeFileSync(out,zipSync(z,{level:1}),{flag:'wx'})
 return {file:out,id,backup}}
+
 
 
