@@ -20,8 +20,8 @@ if(!Number.isInteger(layer)||i&&layer<=(i===1?1:swaps[i-2][0])||![1,2,3,4].inclu
 return {layer,head,z,label:labels[head-1],end:swaps[i]?swaps[i][0]-1:null}})}
 export function hue(op,a){
 let ranges=plan(a),height=+(ranges[1].z-ranges[0].z).toFixed(5)/(ranges[1].layer-1)
-if(op==='create'){
-let result=project('create',{file:a.file,out:a.out,head:ranges[0].head,colors:a.colors||['#F1F4E8','#E62529','#FFD71A','#151515'],settings:{layer_height:String(+height.toFixed(5)),initial_layer_print_height:String(ranges[0].z),sparse_infill_density:'100%',sparse_infill_pattern:'rectilinear',enable_prime_tower:'1',...a.settings},changes:ranges.slice(1),transform:a.transform})
+if(op==='create'){if(a.file?.toLowerCase().endsWith('.3mf'))throw Error('STL attendu');
+let result=project('create',{file:a.file,out:a.out,head:ranges[0].head,colors:a.colors||['#F1F4E8','#E62529','#FFD71A','#151515'],settings:{...a.settings,layer_height:String(+height.toFixed(5)),initial_layer_print_height:String(ranges[0].z),sparse_infill_density:'100%',sparse_infill_pattern:'rectilinear',enable_prime_tower:a.settings?.enable_prime_tower??'1'},changes:ranges.slice(1),transform:a.transform})
 return {...result,ranges,warning:'PLA générique. Vérifier la tour, les dépôts et les bobines avant utilisation.'}}
 if(op==='verify'){
 let stats=scan(a.file),errors=[]

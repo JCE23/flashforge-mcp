@@ -16,7 +16,7 @@ delete j.inherits
 return {...base,...j}
 }
 export const temp=()=>fs.mkdtempSync(join(tmpdir(),'ff-ext-'))
-export function slice({file,settings={},colors=['#FFFFFF'],profiles={},project=false,exportOnly=false,extra=[]}){
+export function slice({file,settings={},colors=['#FFFFFF'],profiles={},project=false,}){
 const dir=temp()
 function save(role,i=0){
 let j=profile(role,profiles[role]||names[role])
@@ -24,10 +24,10 @@ Object.assign(j,role==='process'?settings:role==='filament'?{default_filament_co
 let path=join(dir,role+i+'.json');fs.writeFileSync(path,JSON.stringify(j));return path
 }
 let args=project?[]:['--load-settings',save('machine')+';'+save('process'),'--load-filaments',colors.map((_,i)=>save('filament',i)).join(';'),'--curr-bed-type','High Temp Plate','--ensure-on-bed']
-let r=spawnSync(bin,[...args,...(exportOnly?['--export-3mf','project.3mf']:['--slice','0']),'--outputdir',dir,...extra,resolve(file)],{cwd:dir,windowsHide:true,timeout:900000,encoding:'utf8',maxBuffer:16777216})
+let r=spawnSync(bin,[...args,'--slice','0','--outputdir',dir,resolve(file)],{cwd:dir,windowsHide:true,timeout:900000,encoding:'utf8',maxBuffer:16777216})
 let files=fs.readdirSync(dir)
 let gcode=files.filter(x=>x.endsWith('.gcode')).map(x=>join(dir,x))
-if(r.error||(!exportOnly&&!gcode.length)||r.status)throw Error(JSON.stringify({dir,files,status:r.status,error:r.error?.message,log:(r.stderr+r.stdout).slice(-600)}))
+if(r.error||!gcode.length||r.status)throw Error(JSON.stringify({dir,files,status:r.status,error:r.error?.message,log:(r.stderr+r.stdout).slice(-600)}))
 return {dir,gcode,files}
 }
 

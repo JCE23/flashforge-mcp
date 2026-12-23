@@ -24,14 +24,14 @@ let [op,...fields]=line.trim().split(/\s+/)
 if(op==='v')vertex(fields.slice(0,3).map(Number))
 if(op==='vertex')point(fields.map(Number))
 if(op==='f'){let a=fields.map(x=>parseInt(x)).map(n=>n<0?vs.length+n:n-1);for(let i=2;i<a.length;i++)tri(a[0],a[i-1],a[i])}}
-if(!ts.length||face.length)throw Error('STL ou OBJ requis')
+if(hi[0]-lo[0]>256||hi[1]-lo[1]>256||hi[2]-lo[2]>256)throw Error('Hors volume');if(!ts.length||face.length)throw Error('STL ou OBJ requis')
 return {offset:[128-(hi[0]+lo[0])/2,128-(hi[1]+lo[1])/2,-lo[2]],xml:'<mesh><vertices>'+vs.join('')+'</vertices><triangles>'+ts.join('')+'</triangles></mesh>'}}
 const rels=paths=>bytes('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+paths.map((path,i)=>'<Relationship Target="/'+path+'" Id="rel'+i+'" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>').join('')+'</Relationships>')
 function defaults(colors,settings){
 let m=profile('machine',names.machine),p=profile('process',names.process),f=profile('filament',names.filament)
 let cfg={...m,...p,...Object.fromEntries(Object.entries(f).filter(([k,v])=>Array.isArray(v)&&v.length===1).map(([k,v])=>[k,colors.map(()=>v[0])])),...validate(p,settings)}
 for(let k of ['name','type','from','instantiation','compatible_printers','setting_id','version'])delete cfg[k]
-return {...cfg,printer_settings_id:names.machine,print_settings_id:"C5P Projet personnalisé",inherits_group:[names.process,"","","","",""],different_settings_to_system:[Object.keys(settings).join(";"),"","","","",""],filament_settings_id:colors.map(()=>names.filament),filament_colour:colors,filament_map:colors.map((_,i)=>String(i+1)),filament_map_mode:'Manual',wipe_tower_x:['195'],wipe_tower_y:['100'],prime_tower_width:'25'}
+return {...cfg,printer_settings_id:names.machine,print_settings_id:"C5P Projet personnalisé",inherits_group:[names.process,...Array(colors.length+1).fill('')],different_settings_to_system:[Object.keys(settings).join(';'),...Array(colors.length+1).fill('')],filament_settings_id:colors.map(()=>names.filament),filament_colour:colors,filament_map:colors.map((_,i)=>String(i+1)),filament_map_mode:'Manual',wipe_tower_x:['195'],wipe_tower_y:['100'],prime_tower_width:'25'}
 }
 const xml=s=>new DOMParser().parseFromString(s,'application/xml')
 const all=(d,k)=>Array.from(d.getElementsByTagName(k))
@@ -42,17 +42,17 @@ m.setAttribute('value',String(value))}
 export function project(op,{file,out,source,colors=['#FFFFFF'],settings={},head,id,part,plate,transform,changes,objectSettings}){
 if(op==='open'){if(!/\.3mf$/i.test(file)||!fs.existsSync(file))throw Error('3MF requis');let child=spawn(bin,[resolve(file)],{detached:true,stdio:'ignore'});child.unref();return {pid:child.pid}}
 if(op==='slice')return slice({file,project:true})
-let fresh=op==='create',z=fresh?{
+if(!file||!fs.existsSync(file))throw Error('Fichier introuvable');if(op==='create'&&/\.3mf$/i.test(file))return project('edit',{file,out,settings});if(op==='remove'&&!id)throw Error('Identifiant requis');let fresh=op==='create',z=fresh?{
 '[Content_Types].xml':bytes('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
 '_rels/.rels':rels([model]),[model]:bytes('<model unit="millimeter" xmlns="'+ns+'" xmlns:p="'+prod+'" requiredextensions="p"><metadata name="Application">OrcaSlicer-2.2.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources/><build/></model>'),[meta]:bytes('<config/>'),[config]:bytes(JSON.stringify(defaults(colors,settings)))
 }:unzipSync(fs.readFileSync(file))
 if(op==='read')return {entries:Object.keys(z),metadata:z[meta]?str(z[meta]):null,settings:z[config]?JSON.parse(str(z[config])):null,changes:z[events]?str(z[events]):null}
 if(!z[meta]||!z[config]||!z[model])throw Error('Projet éditable requis')
 let d=xml(str(z[model])),md=xml(str(z[meta])),cfg=JSON.parse(str(z[config]))
-if(!fresh)Object.assign(cfg,validate(cfg,settings))
+if(!fresh){Object.assign(cfg,validate(cfg,settings));if(Object.keys(settings).length){let keys=cfg.different_settings_to_system??Array((cfg.filament_colour?.length||1)+2).fill('');keys[0]=[...new Set([...(keys[0]||'').split(';').filter(Boolean),...Object.keys(settings)])].join(';');cfg.different_settings_to_system=keys}}
 let objects=all(d,'object')
 if(fresh||source){
-let m=mesh(source||file)
+let m=mesh(source||file);if(changes&&!transform)m.offset[0]-=30
 id=Math.max(0,...objects.map(o=>+o.getAttribute('id')))+2
 let path='3D/Objects/object_'+id+'.model'
 if(z[path])throw Error('Identifiant déjà utilisé')
@@ -63,7 +63,7 @@ let obj=md.createElement('object');obj.setAttribute('id',String(id));md.document
 let piece=md.createElement('part');piece.setAttribute('id',String(id-1));piece.setAttribute('subtype','normal_part');obj.appendChild(piece);set(md,piece,'name',basename(source||file));plate??=1
 let rel='3D/_rels/3dmodel.model.rels'
 if(!z[rel])z[rel]=rels([path]);else{let doc=xml(str(z[rel])),link=xml(str(rels([path]))).documentElement.firstChild;link.setAttribute('Id','obj'+id);doc.documentElement.appendChild(doc.importNode(link,true));z[rel]=bytes(new XMLSerializer().serializeToString(doc))}}
-if(id){
+if(id){if(all(d,'item').filter(o=>+o.getAttribute('objectid')===id).length>1)throw Error('Instances multiples à séparer avant modification')
 let find=(doc,k,attr='id')=>all(doc,k).find(o=>+o.getAttribute(attr)===id)
 let obj=find(md,'object'),item=find(d,'item','objectid'),target=part?all(obj,'part').find(x=>+x.getAttribute('id')===part):obj
 if(!target||!item)throw Error('Objet absent')
