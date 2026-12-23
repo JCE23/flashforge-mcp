@@ -35,3 +35,20 @@ test(
     }
   },
 );
+test("profil utilisateur complet dans filament/base", async () => {
+  const { native } = await import("./native.mjs");
+  const root = temp();
+  fs.writeFileSync(root + "/Orca-Flashforge.conf", '{"app":{"preset_folder":"default"}}');
+  const dir = root + "/user/default/filament/base";
+  fs.mkdirSync(dir, { recursive: true });
+  const name = "Test PLA+";
+  const entry = { name, from: "User", compatible_printers: [names.machine], filament_flow_ratio: ["1"] };
+  fs.writeFileSync(dir + "/" + name + ".json", JSON.stringify(entry));
+  const args = { role: "filament", name };
+  assert.deepEqual(native({ ...args, action: "list" }, root), [name]);
+  assert.deepEqual(native({ ...args, action: "get" }, root), entry);
+  assert.throws(() => native({ ...args, action: "create" }, root));
+  native({ ...args, action: "update", values: { filament_flow_ratio: ["0.98"] } }, root);
+  assert.deepEqual(native({ ...args, action: "get" }, root).filament_flow_ratio, ["0.98"]);
+  assert.ok(!fs.existsSync(dir + "/../" + name + ".json"));
+});

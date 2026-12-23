@@ -24,10 +24,17 @@ export function native(
   ])
     if (fs.existsSync(d) && fs.lstatSync(d).isSymbolicLink())
       throw Error("Lien refusé");
-  let files = fs.existsSync(dir)
-    ? fs.readdirSync(dir).filter((x) => x.endsWith(".json"))
-    : [];
-  if (action === "list") return files.map((f) => f.slice(0, -5));
+  const folders = role === "filament" ? [dir, join(dir, "base")] : [dir];
+  const files = [];
+  for (const folder of folders) {
+    if (!fs.existsSync(folder)) continue;
+    if (fs.lstatSync(folder).isSymbolicLink()) throw Error("Lien refusé");
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".json"))
+        files.push({ folder, name: entry.name.slice(0, -5) });
+    }
+  }
+  if (action === "list") return files.map((f) => f.name);
   if (
     typeof name !== "string" ||
     !/^[\p{L}0-9][\p{L}\d _@+().-]{0,99}$/u.test(name) ||
@@ -35,6 +42,9 @@ export function native(
     !name
   )
     throw Error("Nom de profil invalide");
+  const matches = files.filter((f) => f.name.toLowerCase() === name.toLowerCase());
+  if (matches.length > 1) throw Error("Profil ambigu dans plusieurs dossiers");
+  if (matches.length) dir = matches[0].folder;
   let file = join(dir, name + ".json"),
     info = join(dir, name + ".info");
   for (let f of [file, info])
@@ -53,7 +63,7 @@ export function native(
   if (String(app.sync_user_preset) === "true")
     throw Error("Synchronisation distante active");
   base = old?.inherits || base || names[role];
-  let parent = profile(role, base);
+  let parent = old && !old.inherits ? old : profile(role, base);
   if (!old) {
     let exists = false;
     try {
