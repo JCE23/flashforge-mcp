@@ -6,6 +6,7 @@ import {project} from './project.mjs'
 import {hue} from './hue.mjs'
 import {scan,preview} from './paths.mjs'
 import {records,compare,device} from './services.mjs'
+import {native} from './native.mjs'
 const child=spawn(process.execPath,[fileURLToPath(new URL('../server.mjs',import.meta.url))],{stdio:['pipe','pipe','inherit'],windowsHide:true})
 let seq=0,pending=new Map()
 function rpc(method,params){return new Promise((resolve,reject)=>{
@@ -29,6 +30,7 @@ add('optimize','Tranche et compare des variantes de paramètres.','file variants
 add('supports','Compare supports normaux et arborescents par tranchage. Pour les surplombs utiliser flash_analyze.','file interfaceHead:integer priceKg:number',a=>compare(a,true))
 add('device','Consultation LAN uniquement','action:status|files|camera|events',a=>device(a))
 add('device_command','Simulation locale uniquement, aucun envoi','action:upload|start|pause|resume|cancel|light',a=>device(a,true))
+add('native_profile','Gérer un profil utilisateur Flash Studio. Fermer le logiciel avant create/update. Sauvegarde avant update.','action:list|get|create|update role:filament|process name base values:object',a=>native(a))
 async function handle(method,p){
 if(method==='initialize'||method==='ping')return rpc(method,p)
 if(method==='tools/list'){
@@ -46,3 +48,4 @@ try{msg=JSON.parse(line);if(msg.id===undefined)return
 let result=await handle(msg.method,msg.params)
 console.log(JSON.stringify({jsonrpc:'2.0',id:msg.id,result}))}
 catch(e){console.log(JSON.stringify({jsonrpc:'2.0',id:msg?.id??null,error:{code:-32603,message:e.message}}))}})
+
