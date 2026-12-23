@@ -41,7 +41,7 @@ if(!m){m=d.createElement('metadata');node.appendChild(m);m.setAttribute('key',ke
 m.setAttribute('value',String(value))}
 export function project(op,{file,out,source,colors=['#FFFFFF'],settings={},head,id,part,plate,transform,changes,objectSettings}){
 if(op==='open'){if(!/\.3mf$/i.test(file)||!fs.existsSync(file))throw Error('3MF requis');let child=spawn(bin,[resolve(file)],{detached:true,stdio:'ignore'});child.unref();return {pid:child.pid}}
-if(op==='slice')return slice({file,project:true})
+if(op==='slice'){let z=unzipSync(fs.readFileSync(file),{filter:x=>x.name===config});let cfg=JSON.parse(str(z[config]));if(cfg.post_process?.length)throw Error('Scripts externes refusés');return slice({file,project:true})}
 if(!file||!fs.existsSync(file))throw Error('Fichier introuvable');if(op==='create'&&/\.3mf$/i.test(file))return project('edit',{file,out,settings});if(op==='remove'&&!id)throw Error('Identifiant requis');let fresh=op==='create',z=fresh?{
 '[Content_Types].xml':bytes('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
 '_rels/.rels':rels([model]),[model]:bytes('<model unit="millimeter" xmlns="'+ns+'" xmlns:p="'+prod+'" requiredextensions="p"><metadata name="Application">OrcaSlicer-2.2.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources/><build/></model>'),[meta]:bytes('<config/>'),[config]:bytes(JSON.stringify(defaults(colors,settings)))
@@ -54,7 +54,7 @@ let objects=all(d,'object')
 if(fresh||source){
 let m=mesh(source||file);if(changes&&!transform)m.offset[0]-=30
 id=Math.max(0,...objects.map(o=>+o.getAttribute('id')))+2
-let path='3D/Objects/object_'+id+'.model'
+if(changes&&!transform&&m.offset[0]<0)throw Error('Positionner explicitement la pièce');let path='3D/Objects/object_'+id+'.model'
 if(z[path])throw Error('Identifiant déjà utilisé')
 z[path]=bytes('<model unit="millimeter" xmlns="'+ns+'"><resources><object type="model" id="'+(id-1)+'">'+m.xml+'</object></resources><build/></model>')
 let o=d.createElement('object');o.setAttribute('id',String(id));o.setAttribute('type','model');let c=d.createElement('components'),child=d.createElement('component');child.setAttributeNS(prod,'p:path','/'+path);child.setAttribute('objectid',String(id-1));child.setAttribute('transform',identity);c.appendChild(child);o.appendChild(c);all(d,'resources')[0].appendChild(o)

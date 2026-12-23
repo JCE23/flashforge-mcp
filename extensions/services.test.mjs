@@ -23,3 +23,12 @@ for(let name of ['profiles','slice','analyze','pack','info','printer','memory','
 assert.ok((await rpc('tools/call',{name:'flash_memory',arguments:{action:'status'}})).content)
 assert.ok((await rpc('tools/call',{name:'flash_hueforge_plan',arguments:{start:4,swaps:[[8,1]]}})).content[0].text.includes('0.72'))})
 
+test('LAN simulé, progression et erreurs',async t=>{
+Object.assign(process.env,{FF_HOST:'localhost',FF_SERIAL:'test',FF_CODE:'test'})
+let printProgress=50
+t.mock.method(globalThis,'fetch',async()=>({json:async()=>({code:0,detail:{nozzleTemps:[21,22,23,24],printProgress,errorCode:printProgress===100?1:0},gcodeList:['cube.gcode']})}))
+assert.deepEqual((await device({action:'status'})).nozzleTemps,[21,22,23,24])
+assert.deepEqual(await device({action:'files'}),['cube.gcode'])
+await device({action:'events'});printProgress=100
+assert.deepEqual((await device({action:'events'})).events,['error','finished'])
+})

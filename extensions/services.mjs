@@ -27,9 +27,9 @@ if(!variants?.length||variants.length>12)throw Error('1 à 12 variantes')
 let results=variants.map(settings=>{
 try{
 if(interfaceHead&&!/\.3mf$/i.test(file))throw Error('Projet multi-filament requis');let r=/\.3mf$/i.test(file)?project('slice',project('edit',{file,settings})):slice({file,settings:validate(profile('process',names.process),settings)})
-let {summary,changes,supportMM,primeMM}=scan(r.gcode[0])
-return {settings,gcode:r.gcode,estimates:{...summary,cost:priceKg==null?null:priceKg*Number(summary['total filament used [g]'])/1000,quality:'à évaluer',strength:'à évaluer'},measured:{changes,supportMM,primeMM}}}
-catch(e){return {settings,error:e.message}}});if(!supports)return results;let best=results.filter(x=>x.measured).sort((a,b)=>a.measured.changes-b.measured.changes||a.measured.supportMM-b.measured.supportMM)[0];return {results,recommended:best?.settings,criterion:'Moins de changements puis moins de filament de support. Détachabilité non mesurée.'}}
+let {summary,changes,supportMM,primeMM}=scan(r.gcode[0]);let header=fs.readFileSync(r.gcode[0],'utf8').slice(0,100000);let actual=Object.fromEntries([...header.matchAll(/^; (\w+) = (.+)$/gm)].map(m=>[m[1],m[2].trim()]));let differences=Object.keys(settings).filter(k=>String(settings[k])!==actual[k]);let wallLoops=Number(actual.wall_loops),infillPct=parseFloat(actual.sparse_infill_density)
+return {settings,differences,gcode:r.gcode,estimates:{...summary,cost:priceKg==null?null:priceKg*Number(summary['total filament used [g]'])/1000,quality:{verticalResolutionMm:Number(actual.layer_height)},strength:{wallLoops,infillPct,warning:'Indicateurs géométriques seulement'}},measured:{changes,supportMM,primeMM}}}
+catch(e){return {settings,error:e.message}}});if(!supports)return results;let best=results.filter(x=>x.measured&&!x.differences.length).sort((a,b)=>a.measured.changes-b.measured.changes||a.measured.supportMM-b.measured.supportMM)[0];return {results,recommended:best?.settings,criterion:'Moins de changements puis moins de filament de support. Détachabilité non mesurée.'}}
 const commands=['upload','start','pause','resume','cancel','light']
 export async function device({action},command=false){
 if(command){if(!commands.includes(action))throw Error('Commande inconnue');return {action,simulation:true,sent:false}}
@@ -46,6 +46,6 @@ let files=action==='files'
 let res=await fetch('http://'+host+':8898/'+(files?'gcodeList':'detail'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serialNumber,checkCode}),signal,redirect:'error'})
 let j=await res.json();if(j.code!==0)throw Error('LAN code '+j.code)
 if(files)return j.gcodeList??j.fileList??[]
-let keys='status machineStatus nozzleTemps nozzleTargetTemps platTemp platTargetTemp chamberTemp chamberTargetTemp printProgress printLayer targetPrintLayer printFileName progress estimatedTime printTime remainingTime lightStatus errorCode fileName'.split(' ')
+if(action==='events'){let d=j.detail;if(!d)throw Error('Réponse vide');let current={status:d.status,progress:d.printProgress,error:d.errorCode};let events=[];if(current.error&&current.error!=='0'&&current.error!==device.previous?.error)events.push('error');if(Number(current.progress)===100&&Number(device.previous?.progress)<100)events.push('finished');device.previous=current;return {events,current}}let keys='status machineStatus nozzleTemps nozzleTargetTemps platTemp platTargetTemp chamberTemp chamberTargetTemp printProgress printLayer targetPrintLayer printFileName progress estimatedTime printTime remainingTime lightStatus errorCode fileName'.split(' ')
 return Object.fromEntries(keys.map(k=>[k,j.detail?.[k]??null]))}
 

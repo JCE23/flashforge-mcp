@@ -19,7 +19,7 @@ let properties={}
 for(let token of fields.split(' ')){let [k,t='string']=token.split(':');properties[k]=t.includes('|')?{type:'string',enum:t.split('|')}:t==='array'?{type:t,items:{}}:{type:t}}
 tools.push({name:'flash_'+name,description,inputSchema:{type:'object',properties,additionalProperties:false}})
 handlers.set('flash_'+name,handler)}
-for(let op of ['list','search','get','set','validate','diff','load','save','verify'])add('settings_'+op,'Paramètres Flash Studio • '+op+'. values = modifications, current = surcharges, file = G-code pour verify.','role:machine|process|filament name values:object current:object query id file',a=>settings(op,a))
+for(let op of ['catalogue','list','search','get','set','validate','diff','load','save','verify'])add('settings_'+op,'Paramètres Flash Studio • '+op+'. values = modifications, current = surcharges, file = G-code pour verify.','role:machine|process|filament name values:object current:object query id file',a=>settings(op,a))
 for(let op of ['create','read','edit','remove','open','slice'])add('project_'+op,'Projet 3MF • '+op+'. file = entrée, source = objet STL/OBJ à ajouter, transform = matrice 3MF de 12 nombres, head = 1..4. Nouvelle sortie obligatoire si out fourni.','file out source colors:array settings:object objectSettings:object id:integer head:integer plate:integer part:integer transform:array',a=>project(op,a))
 for(let op of ['parse','plan','preview','create','verify'])add('hueforge_'+op,'HueForge • '+op+'. Texte FR/EN ou start et swaps [[couche,tête,Z optionnel]]. labels et colors par tête. file STL pour create, G-code pour verify.','text start:integer swaps:array labels:array colors:array height:number first:number file out transform:array settings:object',a=>hue(op,a))
 add('preview','PNG des trajectoires de G-code. Première couche = 1.','file layer:integer view:top|front|side|perspective filter:model|support|travel|prime colors:array',preview)
@@ -27,7 +27,7 @@ add('paths','Dépôts par couche et consommation calculée depuis le G-code','fi
 for(let group of ['materials','history'])add(group,group==='materials'?'Bobines locales. data contient les propriétés de bobine et settings du profil.':'Mémoire complémentaire locale des résultats, préférences et calibrations.','action:list|get|save|export|import|profile id data:object out',a=>records(group,a))
 add('optimize','Tranche et compare des variantes de paramètres.','file variants:array priceKg:number',a=>compare(a))
 add('supports','Compare supports normaux et arborescents par tranchage. Pour les surplombs utiliser flash_analyze.','file interfaceHead:integer priceKg:number',a=>compare(a,true))
-add('device','Consultation LAN uniquement','action:status|files|camera',a=>device(a))
+add('device','Consultation LAN uniquement','action:status|files|camera|events',a=>device(a))
 add('device_command','Simulation locale uniquement, aucun envoi','action:upload|start|pause|resume|cancel|light',a=>device(a,true))
 async function handle(method,p){
 if(method==='initialize'||method==='ping')return rpc(method,p)

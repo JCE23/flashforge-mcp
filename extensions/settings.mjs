@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
-import {profile,names} from './engine.mjs'
+import {profile,names,catalogue} from './engine.mjs'
 export const home=join(process.env.FLASHFORGE_MCP_HOME||join(homedir(),'.flashforge-mcp'),'extensions')
 export function store(group,id,data){
 if(!/^[\w-]{1,80}$/.test(id||''))throw Error('Identifiant requis')
@@ -25,7 +25,7 @@ return s}
 result[k]=check(v,base[k])}
 return result}
 export function settings(op,{role='process',name=names[role],values={},current={},query='',id,file}){
-if(op==='load')return store('settings',id)
+if(op==='catalogue')return catalogue(role,query);if(op==='load')return store('settings',id)
 let base=profile(role,name),effective={...base,...validate(base,current)}
 if(op==='verify'){
 let text=fs.readFileSync(file,'utf8'),found=Object.fromEntries([...text.matchAll(/^;\s*([\w]+)\s*=\s*(.+)$/gm)].map(m=>[m[1],m[2].trim()]))

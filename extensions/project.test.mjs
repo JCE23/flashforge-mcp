@@ -22,3 +22,14 @@ assert.deepEqual(fs.readFileSync(q.backup),fs.readFileSync(p.file))
 let file=project('slice',q).gcode[0]
 assert.ok(hue('verify',{...a,file}).depositsMatch)
 assert.equal(preview({file,layer:1}).content[0].type,'image')}})
+import {scan} from './paths.mjs'
+import {compare} from './services.mjs'
+test('quatre objets et comparaison supports',{skip:!process.env.FLASH_TEST},()=>{
+let source=cube(),q
+for(let head=1;head<=4;head++)q=project(q?'edit':'create',{file:q?.file||source,source,colors:['#ffffff','#000000','#ff0000','#ffff00'],head,transform:[1,0,0,0,1,0,0,0,1,head*35,50,0]})
+let file=project('slice',q).gcode[0]
+assert.deepEqual(scan(file).layers[0].heads.sort(),[1,2,3,4])
+let r=compare({file:source},true)
+assert.ok(r.results.every(x=>x.measured))
+assert.equal(compare({file:source,variants:[{layer_height:'0.12'},{layer_height:'0.2'}]})[1].estimates.layer_height,'0.2')
+})

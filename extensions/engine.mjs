@@ -32,3 +32,10 @@ return {dir,gcode,files}
 }
 
 
+export function catalogue(role,query=''){
+if(!Object.hasOwn(names,role))throw Error('Rôle inconnu')
+let keys=new Map()
+for(let f of fs.readdirSync(join(root,role)).filter(f=>f.endsWith('.json'))){
+let j=JSON.parse(fs.readFileSync(join(root,role,f),'utf8').replace(/^\uFEFF/,''))
+for(let k of Object.keys(j))if(k.toLowerCase().includes(query.toLowerCase())&&!keys.has(k))keys.set(k,{key:k,exampleProfile:f.slice(0,-5),shape:Array.isArray(j[k])?'array':typeof j[k]})}
+return [...keys.values()]}
