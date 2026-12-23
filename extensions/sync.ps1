@@ -52,4 +52,3 @@ finally {
  @('# Synchronisation',($report.GetEnumerator()|ForEach-Object {"- $($_.Key) = $($_.Value)"}))|Set-Content "$base.md"
  Write-Host "$base.md / $base.json"
 }
-
